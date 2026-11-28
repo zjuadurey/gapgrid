@@ -18,6 +18,10 @@ pip install -e ".[dev]"
 pytest -q
 
 gapgrid init
+# DBLP 的搜索 API 对程序请求有 bot 挑战，所以论文列表从官方 XML dump 读取（约 1.1 GB）
+mkdir -p data/dblp
+curl -L -o data/dblp/dblp.dtd    https://dblp.org/xml/dblp.dtd
+curl -L -o data/dblp/dblp.xml.gz https://dblp.org/xml/dblp.xml.gz
 gapgrid collect --venue FSE --year 2024   # 先验证一个 venue-年份
 gapgrid collect && gapgrid enrich && gapgrid check
 gapgrid stats
@@ -30,7 +34,8 @@ gapgrid stats
 ## 状态
 
 - [x] M0 骨架和离线测试
-- [ ] M1 真实数据采集
+- [x] M1 真实数据采集：11 个 venue，2010–2026，13,636 篇 full paper；摘要覆盖率 97%
+  （FM 2011–2023 的 Springer 摘要缺失，见 profile notes）；ICSE/ASE/ISSTA 2026 等待 DBLP 收录
 - [ ] M2 卡片抽取
 - [ ] M3 分析层
 - [ ] M4 Web 前端

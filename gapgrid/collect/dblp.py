@@ -25,12 +25,16 @@ MAX_OFFSET = 10_000  # DBLP hard limit on f + h
 SKIP_TYPES = {"Editorship", "Informal and Other Publications", "Informal Publications"}
 
 
-def build_query(src: Source, year: int) -> str:
+def build_queries(src: Source, year: int) -> list[str]:
     if src.kind == "toc":
-        return f"toc:{src.key.format(year=year)}:"
+        return [f"toc:{k}:" for k in src.toc_keys(year)]
     if src.kind == "stream":
-        return f"stream:streams/{src.stream}: year:{year}:"
+        return [f"stream:streams/{src.stream}: year:{year}:"]
     raise ValueError(f"unknown source kind {src.kind}")
+
+
+def build_query(src: Source, year: int) -> str:
+    return build_queries(src, year)[0]
 
 
 def fetch_hits(client: Client, query: str) -> Iterator[dict[str, Any]]:
@@ -134,7 +138,6 @@ def collect_venue_year(client: Client, profile: Profile, venue: Venue, year: int
     src = venue.source_for(year)
     if src is None:
         return [], 0, "no-source"
-    query = build_query(src, year)
-    hits = list(fetch_hits(client, query))
-    kept = [normalize(h, venue, year, profile.min_pages(venue)) for h in hits if keep(h, src, year)]
+    hits = [h for q in build_queries(src, year) for h in fetch_hits(client, q)]
+    kept = [normalize(h, venue, year, profile.min_pages(venue, src)) for h in hits if keep(h, src, year)]
     return kept, len(hits), src.describe(year)

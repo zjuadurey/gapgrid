@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<dblp>
+<inproceedings key="conf/icse/MuellerA24" mdate="2024-05-01">
+<author>J&uuml;rgen M&uuml;ller 0002</author><author>Ann Ai</author>
+<title>Testing <i>Quantum</i> Compilers.</title>
+<pages>1-12</pages><year>2024</year><booktitle>ICSE</booktitle>
+<ee>https://doi.org/10.1145/3597503.1</ee>
+<crossref>conf/icse/2024</crossref><url>db/conf/icse/icse2024.html#MuellerA24</url>
+</inproceedings>
+<inproceedings key="conf/icse/Short24" mdate="2024-05-01">
+<author>Sam Short</author><title>A Short NIER Paper.</title>
+<pages>21-24</pages><year>2024</year><booktitle>ICSE</booktitle>
+<url>db/conf/icse/icse2024.html#Short24</url>
+</inproceedings>
+<inproceedings key="conf/icse/Comp24" mdate="2024-05-01">
+<author>Cee Companion</author><title>A Companion Paper.</title>
+<pages>1-12</pages><year>2024</year><booktitle>ICSE Companion</booktitle>
+<url>db/conf/icse/icse2024c.html#Comp24</url>
+</inproceedings>
+<proceedings key="conf/icse/2024" mdate="2024-05-01">
+<title>ICSE 2024 Proceedings</title><year>2024</year><url>db/conf/icse/icse2024.html</url>
+</proceedings>
+<article key="journals/pacmse/Zhang24" mdate="2024-07-01">
+<author>Alice Zhang</author><title>Repairing Quantum Programs.</title>
+<pages>12:1-12:22</pages><year>2024</year><volume>1</volume><journal>Proc. ACM Softw. Eng.</journal>
+<number>FSE</number><ee>https://doi.org/10.1145/3643000</ee><url>db/journals/pacmse/pacmse1.html#Zhang24</url>
+</article>
+<article key="journals/pacmse/Wu24" mdate="2024-07-01">
+<author>Carol Wu</author><title>An ISSTA Paper.</title>
+<pages>5:1-5:20</pages><year>2024</year><volume>1</volume><journal>Proc. ACM Softw. Eng.</journal>
+<number>ISSTA</number><url>db/journals/pacmse/pacmse1.html#Wu24</url>
+</article>
+<article key="journals/corr/abs-2401-00001" mdate="2024-01-01" publtype="informal">
+<author>X</author><title>Unrelated arXiv.</title><year>2024</year><journal>CoRR</journal>
+</article>
+</dblp>

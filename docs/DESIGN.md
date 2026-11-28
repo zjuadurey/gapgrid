@@ -18,7 +18,7 @@
 ```
 profiles/*.yaml          venue 列表、年份、分层规则、领域维度（全部可配置）
         │
-  ┌─────▼─────┐   DBLP（论文列表）        OpenAlex / Semantic Scholar（摘要）
+  ┌─────▼─────┐   DBLP XML dump（论文列表） OpenAlex / Semantic Scholar（摘要）
   │  采集层    │ ─────────────────────────────────────────────────────────
   └─────┬─────┘   gapgrid collect / enrich / check
         │ SQLite: papers, collect_log
@@ -48,7 +48,16 @@ profiles/*.yaml          venue 列表、年份、分层规则、领域维度（�
 
 ## 4. 采集层：已知的坑
 
-DBLP 搜索 API：`https://dblp.org/search/publ/api?q=...&format=json&h=1000&f=<offset>`
+**数据源：DBLP XML dump**（`https://dblp.org/xml/dblp.xml.gz` + `dblp.dtd`，放在 `data/dblp/`）。
+2026-11 起 DBLP 的搜索 API、镜像站和静态 XML 页面都对程序请求返回 bot 挑战页（Anubis），所以改用官方提供的全量 dump，
+这本来就是 DBLP 推荐的批量获取方式。第一次扫描约 1 分钟，会把 profile 涉及的 key 前缀（`conf/icse/`、`journals/pacmse/` 等）
+对应的记录缓存成 `data/dblp/subset-<hash>.jsonl.gz`；dump 或 profile 变了以后缓存会自动失效。
+每条记录会转成和搜索 API 结果相同的结构，`keep`/`normalize` 两种来源共用。搜索 API 用 `gapgrid collect --api` 调用，仅作备用。
+
+匹配方式：toc 规则按记录 `<url>` 所在的页面匹配（`db/conf/icse/icse2024.html#…` 对应 `icse2024.bht`），
+stream 规则按 key 前缀加 `<year>` 匹配。
+
+更新：重新下载 dump，然后对需要更新的年份运行 `gapgrid collect --year <y> --force`。
 
 | 情况 | 处理 |
 |---|---|
@@ -59,6 +68,10 @@ DBLP 搜索 API：`https://dblp.org/search/publ/api?q=...&format=json&h=1000&f=<
 | ASE 在 DBLP 的目录名是 `kbse` | 已写入配置 |
 | FM 不是每年举办 | `expected_per_year` 下限为 0 |
 | CCF 只认 full paper | `min_pages`（默认 8）；页数未知时保留 |
+| ICSE 2010/2015、FM 2024 起的 proceedings 分成多卷（`-1`/`-2`） | 按年份拆分 source；`keys:` 可以列多个 toc |
+| FSE 2012 的 pages 是文章编号 | 在 source 上设 `min_pages: 0` |
+| DBLP 还没收录的年份（例如会议还没开） | venue 的 `pending: [年份]`，`check` 报 info |
+| 数量偏低但核对后属实 | venue 的 `verified: {年份: 说明}`，`check` 降为 info 并显示说明 |
 
 **配置中所有 `verify: true` 的规则都是按经验写的，必须在真实数据上核对**，尤其是：
 `stream:` + `year:` 的查询语法、每个 venue 切换数据源的年份、PACM 的 issue number 写法。

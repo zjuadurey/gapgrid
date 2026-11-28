@@ -1,7 +1,7 @@
 """gapgrid command-line interface.
 
   gapgrid init                                  create the database
-  gapgrid collect [--venue ICSE] [--year 2023]  fetch paper lists from DBLP
+  gapgrid collect [--venue ICSE] [--year 2023]  fetch paper lists from DBLP (XML dump, or --api)
   gapgrid enrich [--limit N]                    fill in abstracts (OpenAlex -> Semantic Scholar)
   gapgrid check                                 sanity-check counts and abstract coverage
   gapgrid stats                                 papers / abstracts / cards per venue
@@ -31,12 +31,21 @@ def cmd_init(args):
 
 
 def cmd_collect(args):
-    from .collect.dblp import collect_venue_year
+    from .collect import dblp, dump
     from .collect.http import Client
 
     prof = load_profile(args.profile)
     con = _con(args)
-    client = Client(min_interval=args.interval)
+    dump_path = Path(args.dump)
+    if not args.api and dump_path.exists():
+        idx = dump.index_records(dump.load_records(dump_path, prof))
+        collect_venue_year = lambda p, v, y: dump.collect_venue_year(idx, p, v, y)  # noqa: E731
+    else:
+        if not args.api:
+            print(f"no DBLP dump at {dump_path}; falling back to the search API "
+                  f"(download https://dblp.org/xml/dblp.xml.gz + dblp.dtd there)", file=sys.stderr)
+        client = Client(min_interval=args.interval)
+        collect_venue_year = lambda p, v, y: dblp.collect_venue_year(client, p, v, y)  # noqa: E731
     venues = [prof.venue(args.venue)] if args.venue else prof.venues
     y0, y1 = prof.years
     years = [args.year] if args.year else list(range(y0, y1 + 1))
@@ -49,7 +58,7 @@ def cmd_collect(args):
             ).fetchone():
                 continue
             try:
-                papers, n_hits, src = collect_venue_year(client, prof, v, y)
+                papers, n_hits, src = collect_venue_year(prof, v, y)
             except Exception as e:  # keep going; `check` will report missing years
                 print(f"  {v.id} {y}: ERROR {e}", file=sys.stderr)
                 continue
@@ -65,7 +74,8 @@ def cmd_enrich(args):
 
     prof = load_profile(args.profile)
     con = _con(args)
-    stats = enrich(con, Client(min_interval=args.interval), prof.abstract_sources, prof.contact_email, args.limit)
+    stats = enrich(con, Client(min_interval=args.interval), prof.abstract_sources, prof.contact_email,
+                   args.limit, log=lambda m: print(m, flush=True))
     print(json.dumps(stats, indent=2))
 
 
@@ -128,7 +138,10 @@ def main(argv=None):
     p.add_argument("--venue")
     p.add_argument("--year", type=int)
     p.add_argument("--force", action="store_true", help="re-fetch venue-years already collected")
-    p.add_argument("--interval", type=float, default=1.5, help="seconds between requests")
+    p.add_argument("--interval", type=float, default=1.5, help="seconds between requests (API only)")
+    p.add_argument("--dump", default=str(db.DEFAULT_DB.parent / "dblp" / "dblp.xml.gz"),
+                   help="DBLP XML dump; used when present (dblp.dtd must sit next to it)")
+    p.add_argument("--api", action="store_true", help="use the DBLP search API instead of the dump")
     p.set_defaults(fn=cmd_collect)
 
     p = sub.add_parser("enrich")

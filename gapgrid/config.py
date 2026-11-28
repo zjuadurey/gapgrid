@@ -16,18 +16,23 @@ class Source:
     kind: str                     # toc | stream
     years: tuple[int, int | None]
     key: str | None = None        # toc key template
+    keys: list[str] | None = None  # several toc volumes for one year (e.g. LNCS parts -1/-2)
     stream: str | None = None     # e.g. journals/tse
     number: str | None = None     # exact issue number filter
     number_prefix: str | None = None
     verify: bool = False
+    min_pages: int | None = None  # overrides venue/profile min_pages for this source
 
     def covers(self, year: int) -> bool:
         lo, hi = self.years
         return year >= lo and (hi is None or year <= hi)
 
+    def toc_keys(self, year: int) -> list[str]:
+        return [k.format(year=year) for k in (self.keys or [self.key])]
+
     def describe(self, year: int) -> str:
         if self.kind == "toc":
-            return f"toc:{self.key.format(year=year)}"
+            return "toc:" + "+".join(self.toc_keys(year))
         s = f"stream:{self.stream}"
         if self.number:
             s += f" number={self.number}"
@@ -44,6 +49,8 @@ class Venue:
     expected_per_year: tuple[int, int] = (0, 10_000)
     min_pages: int | None = None
     notes: str = ""
+    pending: tuple[int, ...] = ()   # years DBLP has not indexed yet: 0 papers is info, not error
+    verified: dict[int, str] = field(default_factory=dict)  # year -> note; check issues become info
 
     def source_for(self, year: int) -> Source | None:
         for s in self.sources:
@@ -77,7 +84,9 @@ class Profile:
                 return t["tier"]
         return "light"
 
-    def min_pages(self, venue: Venue) -> int:
+    def min_pages(self, venue: Venue, src: Source | None = None) -> int:
+        if src is not None and src.min_pages is not None:
+            return src.min_pages
         return venue.min_pages if venue.min_pages is not None else self.default_min_pages
 
 
@@ -93,10 +102,12 @@ def load_profile(name_or_path: str) -> Profile:
                 kind=s["kind"],
                 years=(s["years"][0], s["years"][1]),
                 key=s.get("key"),
+                keys=s.get("keys"),
                 stream=s.get("stream"),
                 number=s.get("number"),
                 number_prefix=s.get("number_prefix"),
                 verify=bool(s.get("verify", False)),
+                min_pages=s.get("min_pages"),
             )
             for s in v["sources"]
         ]
@@ -108,6 +119,8 @@ def load_profile(name_or_path: str) -> Profile:
                 expected_per_year=tuple(v.get("expected_per_year", [0, 10_000])),
                 min_pages=v.get("min_pages"),
                 notes=v.get("notes", ""),
+                pending=tuple(v.get("pending", [])),
+                verified={int(k): str(n) for k, n in (v.get("verified") or {}).items()},
             )
         )
     return Profile(

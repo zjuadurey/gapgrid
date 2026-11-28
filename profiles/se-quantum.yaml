@@ -6,6 +6,15 @@
 #
 # 标 verify: true 的规则是根据经验写的，第一次在真实数据上跑时必须核对
 # （`gapgrid check` 会报出论文数为 0 或异常偏少的 venue-年份）。
+#
+# 数据源：DBLP XML dump（data/dblp/dblp.xml.gz）。2026-11 起 DBLP 的搜索 API 和静态页面
+# 对程序请求返回 bot 挑战页，`--api` 仅作备用。toc 规则按记录的 <url> 页面匹配
+# （db/conf/icse/icse2024.html#... ~ icse2024.bht），stream 规则按 key 前缀 + year 匹配。
+#
+# pending:  DBLP 尚未收录的年份，0 篇记为 info；之后重新下载 dump、collect --force 即可补上
+# verified: 人工核对过的“数量偏低但真实”的年份，check 降为 info 并显示说明
+#
+# 所有规则已于 2026-11-28 用 dump（2026-11-27 版）核对。
 
 name: se-quantum
 description: CCF-A SE/PL venues, 2010+, with a classical-vs-quantum research-object dimension
@@ -36,78 +45,128 @@ venues:
   - id: ICSE
     type: conference
     sources:
-      - {kind: toc, years: [2010, null], key: "db/conf/icse/icse{year}.bht", verify: true}
-    notes: 主会 proceedings；SEIP/NIER/Demo 等通常在单独的 bht 中，若混入由 min_pages 过滤
+      - {kind: toc, years: [2010, 2010], key: "db/conf/icse/icse2010-1.bht"}
+      - {kind: toc, years: [2011, 2014], key: "db/conf/icse/icse{year}.bht"}
+      - {kind: toc, years: [2015, 2015], key: "db/conf/icse/icse2015-1.bht"}
+      - {kind: toc, years: [2016, null], key: "db/conf/icse/icse{year}.bht"}
+    pending: [2026]
+    notes: >
+      核对 2026-11-28。2010、2015 主会在 DBLP 中拆为 icse{year}-1（Vol.1 主会）和 -2（NIER/SEIP 等），只取 -1。
+      其他年份 icse{year} 为主会，c/seis/nier/seip/w 等后缀为 companion 或其他 track，不取。
+      2011–2013 主会卷混入 SEIP、NIER 等：NIER 由 min_pages 过滤，SEIP（10 页）会留下，所以 full 数
+      （81/115/113）比 research track 略多。2018 主会卷含约 48 篇 journal-first 1–2 页摘要，由 min_pages 过滤。
+      2014、2016、2017、2019–2025 的 full 数和公布的录用数基本吻合（2017 年 68 篇，2025 年 245 篇）。
+      2026：dump 中只有 nier2026/seis2026，主会还未收录。
     expected_per_year: [50, 400]
 
   - id: FSE
     type: conference
     sources:
-      - {kind: toc, years: [2010, 2023], key: "db/conf/sigsoft/fse{year}.bht", verify: true}
-      - {kind: stream, years: [2024, null], stream: "journals/pacmse", number: "FSE", verify: true}
-    notes: 2024 起发表在 PACMSE (Proc. ACM Softw. Eng.)，issue number 为 FSE
+      - {kind: toc, years: [2010, 2011], key: "db/conf/sigsoft/fse{year}.bht"}
+      - {kind: toc, years: [2012, 2012], key: "db/conf/sigsoft/fse2012.bht", min_pages: 0}
+      - {kind: toc, years: [2013, 2023], key: "db/conf/sigsoft/fse{year}.bht"}
+      - {kind: stream, years: [2024, null], stream: "journals/pacmse", number: "FSE"}
+    verified:
+      2010: "DBLP 主会卷 55 篇 = 33 篇 ≥8 页 + 短文；FSE 2010 规模就这么大，不是规则问题"
+      2011: "ESEC/FSE 2011 主会卷 77 篇，其中 34 篇 ≥8 页，其余是短文和 demo；数量真实"
+    notes: >
+      核对 2026-11-28。2010–2023 用 fse{year}.bht（2024 起 fse{year}c 是 companion，不取）。
+      2012：DBLP 的 pages 字段是文章编号（如 "34"）而不是页码范围，无法按页数过滤，所以 min_pages: 0，
+      60 篇全部保留（含约十几篇 New Ideas 短文，后续可以用 OpenAlex 的 biblio 页码再过滤）。
+      2024 起在 PACMSE，issue number 为 "FSE"：2024 年 121 篇（与公布的录用数一致），2025 年 132 篇，2026 年 212 篇。
+      2010、2011 低于 venue 中位数是真实情况（早年规模小），见 verified。
     expected_per_year: [30, 400]
 
   - id: ASE
     type: conference
     sources:
-      - {kind: toc, years: [2010, null], key: "db/conf/kbse/ase{year}.bht", verify: true}
-    notes: DBLP 用 kbse 作为 ASE 的目录名
+      - {kind: toc, years: [2010, null], key: "db/conf/kbse/ase{year}.bht"}
+    pending: [2026]
+    verified:
+      2012: "主会卷 68 篇 = 22 篇 10–14 页正式论文 + 45 篇 4 页短文；正式论文就是 22 篇左右，数量真实"
+    notes: >
+      核对 2026-11-28。DBLP 目录名是 kbse；ase{year}w 是 workshop，不取。
+      主会卷含大量 4 页短文/工具论文，由 min_pages 过滤（如 2013 年 94 → 51）。
+      2026：ASE 2026 的 proceedings 在 dump 中还没有。
     expected_per_year: [30, 400]
 
   - id: ISSTA
     type: conference
     sources:
-      - {kind: toc, years: [2010, 2024], key: "db/conf/issta/issta{year}.bht", verify: true}
-      - {kind: stream, years: [2025, null], stream: "journals/pacmse", number: "ISSTA", verify: true}
-    notes: 2025 起并入 PACMSE（核对具体起始年份）
+      - {kind: toc, years: [2010, 2024], key: "db/conf/issta/issta{year}.bht"}
+      - {kind: stream, years: [2025, null], stream: "journals/pacmse", number: "ISSTA"}
+    pending: [2026]
+    notes: >
+      核对 2026-11-28。2024 年及以前用 issta{year}.bht；2025 起在 PACMSE，issue number 为 "ISSTA"
+      （2025 年 110 篇；issta2025c 是 companion）。2026：PACMSE 中还没有 ISSTA issue。
     expected_per_year: [20, 200]
 
   - id: PLDI
     type: conference
     sources:
-      - {kind: toc, years: [2010, 2022], key: "db/conf/pldi/pldi{year}.bht", verify: true}
-      - {kind: stream, years: [2023, null], stream: "journals/pacmpl", number: "PLDI", verify: true}
+      - {kind: toc, years: [2010, 2022], key: "db/conf/pldi/pldi{year}.bht"}
+      - {kind: stream, years: [2023, null], stream: "journals/pacmpl", number: "PLDI"}
+    notes: 核对 2026-11-28。2022 年 toc 最后一年（68 篇），2023 起 PACMPL issue "PLDI"（83/89/88/106 篇）。
     expected_per_year: [20, 200]
 
   - id: POPL
     type: conference
     sources:
-      - {kind: toc, years: [2010, 2017], key: "db/conf/popl/popl{year}.bht", verify: true}
-      - {kind: stream, years: [2018, null], stream: "journals/pacmpl", number: "POPL", verify: true}
+      - {kind: toc, years: [2010, 2017], key: "db/conf/popl/popl{year}.bht"}
+      - {kind: stream, years: [2018, null], stream: "journals/pacmpl", number: "POPL"}
+    notes: 核对 2026-11-28。2017 年 toc 最后一年，2018 起 PACMPL issue "POPL"（PACMPL vol.2 起）。
     expected_per_year: [20, 150]
 
   - id: OOPSLA
     type: conference
     sources:
-      - {kind: toc, years: [2010, 2016], key: "db/conf/oopsla/oopsla{year}.bht", verify: true}
-      - {kind: stream, years: [2017, null], stream: "journals/pacmpl", number_prefix: "OOPSLA", verify: true}
-    notes: 2023 起分 OOPSLA1/OOPSLA2 两期，用 number_prefix 匹配
+      - {kind: toc, years: [2010, 2016], key: "db/conf/oopsla/oopsla{year}.bht"}
+      - {kind: stream, years: [2017, null], stream: "journals/pacmpl", number_prefix: "OOPSLA"}
+    notes: >
+      核对 2026-11-28。2016 年 toc 最后一年（oopsla{year}c 是 companion，不取）；2017 起 PACMPL。
+      issue number 2017–2021 为 "OOPSLA"，2022 起（不是 2023）拆为 "OOPSLA1"/"OOPSLA2"，number_prefix 都能匹配。
+      2026 年目前只有 OOPSLA1（75 篇），OOPSLA2 出版后需重新下载 dump 并 collect --force --year 2026。
     expected_per_year: [20, 300]
 
   - id: FM
     type: conference
     sources:
-      - {kind: toc, years: [2010, null], key: "db/conf/fm/fm{year}.bht", verify: true}
-    notes: 并非每年举办；某年为 0 篇可能是正常的
+      - {kind: toc, years: [2010, 2023], key: "db/conf/fm/fm{year}.bht"}
+      - {kind: toc, years: [2024, null], keys: ["db/conf/fm/fm{year}-1.bht", "db/conf/fm/fm{year}-2.bht"]}
+    notes: >
+      核对 2026-11-28。举办年份：2011、2012、2014、2015、2016、2018、2019、2021、2023、2024、2026；
+      2010、2013、2017、2020、2022、2025 没有举办，0 篇是正常的。2024 和 2026 的 proceedings 是两卷 LNCS（-1/-2），
+      两卷都是主会；fm2019w-* 是 workshop，不取。
+      摘要：2011–2023 是 Springer LNCS，OpenAlex、Semantic Scholar、Crossref 都拿不到摘要，覆盖率只有约 15%；
+      2024、2026 接近 100%。要补全需要用 Springer Nature Meta API（需要 API key），留到 M2 前处理。
     expected_per_year: [0, 80]
 
   - id: TSE
     type: journal
     sources:
       - {kind: stream, years: [2010, null], stream: "journals/tse"}
-    expected_per_year: [80, 500]
+    notes: >
+      核对 2026-11-28。2010–2020 每年约 50–100 篇（例如 2017 年 12 期，每期约 5 篇），2021 起明显增加（158–284 篇）。
+      expected 下限按实际数据调整为 40。
+    expected_per_year: [40, 500]
 
   - id: TOSEM
     type: journal
     sources:
       - {kind: stream, years: [2010, null], stream: "journals/tosem"}
-    expected_per_year: [20, 400]
+    verified:
+      2010: "13 篇；当年每年 4 期，每期 3–4 篇，数量真实"
+      2017: "12 篇（vol.26 的第 3 期计入 2018 年），数量真实"
+    notes: >
+      核对 2026-11-28。2010–2020 每年约 12–45 篇（季刊），2021 起增加，2026 年 344 篇。
+      expected 下限按实际数据调整为 10。
+    expected_per_year: [10, 400]
 
   - id: TOPLAS
     type: journal
     sources:
       - {kind: stream, years: [2010, null], stream: "journals/toplas"}
+    notes: 核对 2026-11-28。每年约 11–26 篇。
     expected_per_year: [5, 80]
 
 # 摘要补全来源，按顺序尝试

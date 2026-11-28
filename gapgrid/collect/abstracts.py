@@ -58,31 +58,38 @@ def semantic_scholar(client: Client, dois: list[str]) -> dict[str, str]:
     return out
 
 
-def enrich(con, client: Client, sources: list[str], email: str = "", limit: int | None = None) -> dict[str, int]:
+def enrich(con, client: Client, sources: list[str], email: str = "", limit: int | None = None,
+           chunk: int = 500, log=None) -> dict[str, int]:
+    """Fill abstracts; commits after every `chunk` DOIs so an interrupted run keeps its progress."""
     rows = con.execute(
         "SELECT id, doi FROM papers WHERE abstract IS NULL AND doi IS NOT NULL AND is_full_paper = 1"
         + (f" LIMIT {int(limit)}" if limit else "")
     ).fetchall()
     by_doi = {r["doi"]: r["id"] for r in rows}
-    remaining = list(by_doi)
-    stats = {"todo": len(remaining)}
-    for src in sources:
-        if not remaining:
-            break
-        if src == "openalex":
-            found = openalex(client, remaining, email)
-        elif src == "semantic_scholar":
-            found = semantic_scholar(client, remaining)
-        else:
-            raise ValueError(f"unknown abstract source {src}")
-        for doi, text in found.items():
-            if doi in by_doi:
-                con.execute(
-                    "UPDATE papers SET abstract = ?, abstract_source = ? WHERE id = ?",
-                    (text, src, by_doi[doi]),
-                )
+    stats = {"todo": len(by_doi), **{s: 0 for s in sources}, "missing": 0}
+    todo = list(by_doi)
+    for i, part in enumerate(_chunks(todo, chunk)):
+        remaining = part
+        for src in sources:
+            if not remaining:
+                break
+            if src == "openalex":
+                found = openalex(client, remaining, email)
+            elif src == "semantic_scholar":
+                found = semantic_scholar(client, remaining)
+            else:
+                raise ValueError(f"unknown abstract source {src}")
+            for doi, text in found.items():
+                if doi in by_doi:
+                    con.execute(
+                        "UPDATE papers SET abstract = ?, abstract_source = ? WHERE id = ?",
+                        (text, src, by_doi[doi]),
+                    )
+            stats[src] += len(found)
+            remaining = [d for d in remaining if d not in found]
         con.commit()
-        stats[src] = len(found)
-        remaining = [d for d in remaining if d not in found]
-    stats["missing"] = len(remaining)
+        stats["missing"] += len(remaining)
+        if log:
+            log(f"  {min((i + 1) * chunk, len(todo))}/{len(todo)}  " +
+                "  ".join(f"{k}={v}" for k, v in stats.items() if k != "todo"))
     return stats

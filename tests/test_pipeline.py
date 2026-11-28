@@ -108,3 +108,51 @@ def test_end_to_end(prof, con, tmp_path):
     issues = check(con, prof)
     assert any(i["venue"] == "FSE" and i["year"] == 2024 and i["level"] == "warn" for i in issues)  # 2 < 30
     assert any(i["venue"] == "*" for i in issues)  # abstract coverage 50%
+
+
+def test_dump_collect(prof, tmp_path):
+    from gapgrid.collect import dump
+
+    xml = FIX / "dblp_mini.xml"
+    recs = list(dump.iter_dump(xml, FIX / "dblp.dtd", dump.profile_prefixes(prof)))
+    assert {r["key"] for r in recs} >= {"conf/icse/MuellerA24", "journals/pacmse/Zhang24"}
+    assert not any(r["key"].startswith("journals/corr/") for r in recs)
+    idx = dump.index_records(recs)
+
+    icse, n_hits, src = dump.collect_venue_year(idx, prof, prof.venue("ICSE"), 2024)
+    by_id = {p["id"]: p for p in icse}
+    assert set(by_id) == {"conf/icse/MuellerA24", "conf/icse/Short24"}  # companion volume + proceedings excluded
+    m = by_id["conf/icse/MuellerA24"]
+    assert m["authors"] == ["Jürgen Müller", "Ann Ai"] and m["title"] == "Testing Quantum Compilers"
+    assert m["doi"] == "10.1145/3597503.1" and m["is_full_paper"]
+    assert not by_id["conf/icse/Short24"]["is_full_paper"]
+
+    fse, _, src = dump.collect_venue_year(idx, prof, prof.venue("FSE"), 2024)
+    assert [p["id"] for p in fse] == ["journals/pacmse/Zhang24"] and src.startswith("dump stream:")
+
+
+def test_profile_rules(prof):
+    icse = prof.venue("ICSE")
+    assert icse.source_for(2010).toc_keys(2010) == ["db/conf/icse/icse2010-1.bht"]
+    assert icse.source_for(2011).toc_keys(2011) == ["db/conf/icse/icse2011.bht"]
+    fm = prof.venue("FM").source_for(2024)
+    assert fm.toc_keys(2024) == ["db/conf/fm/fm2024-1.bht", "db/conf/fm/fm2024-2.bht"]
+    assert dblp.build_queries(fm, 2024) == ["toc:db/conf/fm/fm2024-1.bht:", "toc:db/conf/fm/fm2024-2.bht:"]
+    fse = prof.venue("FSE")
+    assert prof.min_pages(fse, fse.source_for(2012)) == 0 and prof.min_pages(fse, fse.source_for(2013)) == 8
+    # every rule has been checked against real data
+    assert not any(s.verify for v in prof.venues for s in v.sources)
+
+
+def test_check_pending_and_verified(prof, con):
+    # ICSE 2026 pending -> info; ASE 2012 low but verified -> info; ASE 2013 low, unverified -> warn
+    db.log_collect(con, "ICSE", 2026, "x", 0, 0)
+    for y, n in [(2012, 5), (2013, 5)]:
+        db.upsert_papers(con, [{"id": f"conf/kbse/P{y}_{i}", "title": "t", "authors": [], "venue_id": "ASE",
+                                "year": y, "doi": None, "url": None, "pages": "1-10", "num_pages": 10,
+                                "is_full_paper": True} for i in range(n)])
+        db.log_collect(con, "ASE", y, "x", n, n)
+    got = {(i["venue"], i["year"]): i for i in check(con, prof)}
+    assert got[("ICSE", 2026)]["level"] == "info"
+    assert got[("ASE", 2012)]["level"] == "info" and "verified" in got[("ASE", 2012)]["message"]
+    assert got[("ASE", 2013)]["level"] == "warn"

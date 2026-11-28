@@ -33,7 +33,10 @@ def check(con, profile: Profile) -> list[dict]:
             series.append((y, n))
             src = v.source_for(y)
             tag = " [rule marked verify]" if src and src.verify else ""
-            if n == 0 and lo > 0:
+            if n == 0 and y in v.pending:
+                issues.append({"venue": v.id, "year": y, "level": "info",
+                               "message": "0 papers; year marked pending (not yet indexed by DBLP)"})
+            elif n == 0 and lo > 0:
                 issues.append({"venue": v.id, "year": y, "level": "error",
                                "message": f"0 full papers (source {logs[(v.id, y)]['source']}){tag}"})
             elif n < lo:
@@ -50,6 +53,23 @@ def check(con, profile: Profile) -> list[dict]:
                 if 0 < n < 0.5 * med:
                     issues.append({"venue": v.id, "year": y, "level": "warn",
                                    "message": f"{n} papers is < 50% of venue median {med:.0f}"})
+    # 按 venue 的摘要覆盖率：总体达标时，单个 venue 的缺口（如 Springer LNCS）容易被掩盖
+    for r in con.execute(
+        "SELECT venue_id, COUNT(*) n, SUM(abstract IS NOT NULL) a FROM papers WHERE is_full_paper=1 GROUP BY venue_id"
+    ).fetchall():
+        cov = (r["a"] or 0) / r["n"]
+        if cov < 0.7:
+            issues.append({"venue": r["venue_id"], "year": 0, "level": "warn",
+                           "message": f"abstract coverage {cov:.0%} ({r['a'] or 0}/{r['n']})"})
+    # 人工核对过的 venue-年份：问题降为 info，并附上核对说明
+    for i in issues:
+        try:
+            note = profile.venue(i["venue"]).verified.get(i["year"])
+        except KeyError:
+            note = None
+        if note and i["level"] in ("warn", "error"):
+            i["level"] = "info"
+            i["message"] += f" — verified: {note}"
     # 摘要覆盖率
     r = con.execute(
         "SELECT COUNT(*) n, SUM(abstract IS NOT NULL) a FROM papers WHERE is_full_paper=1"

@@ -11,6 +11,7 @@ gapgrid 是一个个人使用的文献分析工具：把顶会顶刊论文全量
 pip install -e ".[dev]"
 pytest -q
 gapgrid init
+# 论文列表来自 data/dblp/dblp.xml.gz + dblp.dtd（DBLP 官方 dump；搜索 API 有 bot 挑战，--api 仅作备用）
 gapgrid collect --venue FSE --year 2024     # 先单个 venue-年份验证规则
 gapgrid collect                             # 全量抓取；已抓过的会跳过，--force 强制重抓
 gapgrid enrich                              # 补全摘要
@@ -34,8 +35,8 @@ gapgrid extract import --tier full data/cards/full/*.jsonl
 ## 当前状态
 
 - [x] M0：骨架——profile、schema、采集和摘要补全代码、卡片校验、导出/导入流程、离线测试
-- [ ] M1：在真实数据上跑通采集（**下一步**：从 `gapgrid collect --venue FSE --year 2024` 开始，逐个核对 `verify` 规则）
-- [ ] M2：抽取卡片
+- [x] M1：在真实数据上跑通采集（数据源改为 DBLP XML dump；所有规则已核对，核对记录在 profile notes 里）
+- [ ] M2：抽取卡片（**下一步**：先决定 FM 2011–2023 约 290 篇缺摘要的论文怎么处理，再 `extract export --tier full`）
 - [ ] M3：分析层 CLI
 - [ ] M4：Web 前端
 - [ ] M5：维护
