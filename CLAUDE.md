@@ -28,7 +28,8 @@ gapgrid extract import --tier full data/cards/full/*.jsonl
   标记为 `verify: true` 的规则核对完成后，删掉这个标记，并把核对结果写进 notes。
 - 卡片字段改动时，同步修改 `extract/cards.py` 的 `FIELDS`、两个提示词文件，并提升 `CARD_SCHEMA_VERSION`。
 - 抽取卡片用 `.claude/skills/extract-cards` 这个 skill，**不要**直接往数据库里写卡片，必须经过 `extract import` 校验。
-- 对 DBLP、OpenAlex、Semantic Scholar 要礼貌：保留请求间隔，不要并发请求。
+- 对 DBLP、OpenAlex、Semantic Scholar、Springer 要礼貌：保留请求间隔，不要并发请求。
+- Springer Meta API 的 key 放在 gapgrid conda 环境变量 `SPRINGER_API_KEY` 里，不要写进代码、配置或日志。
 - `data/` 目录不进 git（数据库、batch、卡片都可以重新生成）。
 - 每完成一个里程碑：更新 README 的状态部分，补测试，然后提交。
 
@@ -36,7 +37,7 @@ gapgrid extract import --tier full data/cards/full/*.jsonl
 
 - [x] M0：骨架——profile、schema、采集和摘要补全代码、卡片校验、导出/导入流程、离线测试
 - [x] M1：在真实数据上跑通采集（数据源改为 DBLP XML dump；所有规则已核对，核对记录在 profile notes 里）
-- [ ] M2：抽取卡片（**下一步**：先决定 FM 2011–2023 约 290 篇缺摘要的论文怎么处理，再 `extract export --tier full`）
+- [ ] M2：抽取卡片（**下一步**：`extract export --tier full`）
 - [ ] M3：分析层 CLI
 - [ ] M4：Web 前端
 - [ ] M5：维护

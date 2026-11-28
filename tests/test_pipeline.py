@@ -156,3 +156,34 @@ def test_check_pending_and_verified(prof, con):
     assert got[("ICSE", 2026)]["level"] == "info"
     assert got[("ASE", 2012)]["level"] == "info" and "verified" in got[("ASE", 2012)]["message"]
     assert got[("ASE", 2013)]["level"] == "warn"
+
+
+def test_springer_source(con, monkeypatch):
+    db.upsert_papers(con, [
+        {"id": "conf/fm/A21", "title": "a", "authors": [], "venue_id": "FM", "year": 2021,
+         "doi": "10.1007/978-3-030-90870-6_23", "url": None, "pages": "1-18", "num_pages": 18, "is_full_paper": True},
+        {"id": "journals/tse/B21", "title": "b", "authors": [], "venue_id": "TSE", "year": 2021,
+         "doi": "10.1109/tse.2021.1", "url": None, "pages": "1-18", "num_pages": 18, "is_full_paper": True},
+    ])
+    monkeypatch.setenv("SPRINGER_API_KEY", "secretkey")
+    seen = []
+
+    def route(url, p):
+        seen.append(p)
+        return {"records": [{"doi": "10.1007/978-3-030-90870-6_23", "abstract": "Formal verification of X."}]}
+
+    stats = abstracts.enrich(con, FakeClient(route), ["springer"])
+    assert stats["springer"] == 1 and stats["missing"] == 1
+    assert len(seen) == 1 and "10.1109" not in seen[0]["q"]  # non-Springer DOIs are never sent
+    row = con.execute("SELECT abstract, abstract_source FROM papers WHERE id='conf/fm/A21'").fetchone()
+    assert row["abstract"] == "Formal verification of X." and row["abstract_source"] == "springer"
+
+    class Boom:
+        def get_json(self, url, params=None, **kw):
+            raise RuntimeError(f"401 for url {url}?api_key={params['api_key']}")
+    with pytest.raises(RuntimeError) as ei:
+        abstracts.springer(Boom(), ["10.1007/x"])
+    assert "secretkey" not in str(ei.value)
+
+    monkeypatch.delenv("SPRINGER_API_KEY")
+    assert abstracts.springer(FakeClient(route), ["10.1007/x"]) == {}

@@ -77,7 +77,9 @@ stream 规则按 key 前缀加 `<year>` 匹配。
 `stream:` + `year:` 的查询语法、每个 venue 切换数据源的年份、PACM 的 issue number 写法。
 `gapgrid check` 会报出某个 venue-年份论文数为 0、偏离预期范围，或低于该 venue 中位数一半的情况。
 
-摘要：先用 OpenAlex（按 DOI 批量查询，每次 50 个，返回的 `abstract_inverted_index` 需要还原成文本），查不到再用 Semantic Scholar 的批量接口。目标覆盖率 ≥ 90%。
+摘要：先用 OpenAlex（按 DOI 批量查询，每次 50 个，返回的 `abstract_inverted_index` 需要还原成文本），查不到再用 Semantic Scholar 的批量接口，
+最后对 Springer 的 DOI（`10.1007/`，主要是 FM 的 LNCS）用 Springer Nature Meta API（每次 OR 20 个 DOI；key 从 `$SPRINGER_API_KEY` 读取，
+错误信息里会抹掉 key）。目标覆盖率 ≥ 90%；`check` 也会对单个 venue 覆盖率 < 70% 报 warn。
 
 ## 5. 抽取层：卡片
 

@@ -137,8 +137,8 @@ venues:
       核对 2026-11-28。举办年份：2011、2012、2014、2015、2016、2018、2019、2021、2023、2024、2026；
       2010、2013、2017、2020、2022、2025 没有举办，0 篇是正常的。2024 和 2026 的 proceedings 是两卷 LNCS（-1/-2），
       两卷都是主会；fm2019w-* 是 workshop，不取。
-      摘要：2011–2023 是 Springer LNCS，OpenAlex、Semantic Scholar、Crossref 都拿不到摘要，覆盖率只有约 15%；
-      2024、2026 接近 100%。要补全需要用 Springer Nature Meta API（需要 API key），留到 M2 前处理。
+      摘要：2011–2023 是 Springer LNCS，OpenAlex、Semantic Scholar、Crossref 都拿不到摘要，
+      由 abstract_sources 里的 springer（Springer Nature Meta API，key 放在 $SPRINGER_API_KEY）补全。
     expected_per_year: [0, 80]
 
   - id: TSE
@@ -170,5 +170,5 @@ venues:
     expected_per_year: [5, 80]
 
 # 摘要补全来源，按顺序尝试
-abstract_sources: [openalex, semantic_scholar]
+abstract_sources: [openalex, semantic_scholar, springer]   # springer 需要 $SPRINGER_API_KEY（开通 Meta API）
 contact_email: ""   # 填上你的邮箱，OpenAlex 的 polite pool 会更快更稳

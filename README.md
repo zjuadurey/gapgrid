@@ -34,8 +34,8 @@ gapgrid stats
 ## 状态
 
 - [x] M0 骨架和离线测试
-- [x] M1 真实数据采集：11 个 venue，2010–2026，13,636 篇 full paper；摘要覆盖率 97%
-  （FM 2011–2023 的 Springer 摘要缺失，见 profile notes）；ICSE/ASE/ISSTA 2026 等待 DBLP 收录
+- [x] M1 真实数据采集：11 个 venue，2010–2026，13,636 篇 full paper；摘要覆盖率 99.8%
+  （OpenAlex → Semantic Scholar → Springer Nature Meta API）；ICSE/ASE/ISSTA 2026 等待 DBLP 收录
 - [ ] M2 卡片抽取
 - [ ] M3 分析层
 - [ ] M4 Web 前端
