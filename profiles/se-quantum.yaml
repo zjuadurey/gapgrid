@@ -1,0 +1,115 @@
+# Profile: CCF-A 软件工程/系统软件/程序设计语言（不含 SOSP/OSDI/TSC），量子迁移视角
+#
+# 每个 venue 有若干 source，按年份区间切换抓取方式：
+#   kind: toc     -> DBLP 会议目录，key 里的 {year} 会被替换
+#   kind: stream  -> DBLP 期刊流；可选 number 过滤（PACMSE / PACMPL 用 issue number 区分会议）
+#
+# 标 verify: true 的规则是根据经验写的，第一次在真实数据上跑时必须核对
+# （`gapgrid check` 会报出论文数为 0 或异常偏少的 venue-年份）。
+
+name: se-quantum
+description: CCF-A SE/PL venues, 2010+, with a classical-vs-quantum research-object dimension
+ccf_list_version: "2022 (6th edition) — update when the 7th edition is published"
+
+years: [2010, 2026]
+
+# 分层抽取：tier 决定卡片字段多少
+extraction_tiers:
+  - {years: [2021, null], tier: full}
+  - {years: [2010, 2020], tier: light}
+
+# 领域相关的维度：卡片抽取时要求 LLM 从这些取值中选择（可多选）
+dimensions:
+  research_object:
+    description: 论文研究/处理的程序或系统属于哪类
+    values:
+      classical: 经典程序/软件系统
+      quantum: 量子程序、量子电路、量子软件栈
+      hybrid: 量子-经典混合程序
+      ml_model: 机器学习模型或 AI 系统本身（作为被测/被分析对象）
+      other: 其他（如硬件、规约、流程、开发者行为等）
+
+# CCF 只认 full/regular paper；用页数粗过滤短文。PACM 期刊卷的页数也可用。
+default_min_pages: 8
+
+venues:
+  - id: ICSE
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, null], key: "db/conf/icse/icse{year}.bht", verify: true}
+    notes: 主会 proceedings；SEIP/NIER/Demo 等通常在单独的 bht 中，若混入由 min_pages 过滤
+    expected_per_year: [50, 400]
+
+  - id: FSE
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, 2023], key: "db/conf/sigsoft/fse{year}.bht", verify: true}
+      - {kind: stream, years: [2024, null], stream: "journals/pacmse", number: "FSE", verify: true}
+    notes: 2024 起发表在 PACMSE (Proc. ACM Softw. Eng.)，issue number 为 FSE
+    expected_per_year: [30, 400]
+
+  - id: ASE
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, null], key: "db/conf/kbse/ase{year}.bht", verify: true}
+    notes: DBLP 用 kbse 作为 ASE 的目录名
+    expected_per_year: [30, 400]
+
+  - id: ISSTA
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, 2024], key: "db/conf/issta/issta{year}.bht", verify: true}
+      - {kind: stream, years: [2025, null], stream: "journals/pacmse", number: "ISSTA", verify: true}
+    notes: 2025 起并入 PACMSE（核对具体起始年份）
+    expected_per_year: [20, 200]
+
+  - id: PLDI
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, 2022], key: "db/conf/pldi/pldi{year}.bht", verify: true}
+      - {kind: stream, years: [2023, null], stream: "journals/pacmpl", number: "PLDI", verify: true}
+    expected_per_year: [20, 200]
+
+  - id: POPL
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, 2017], key: "db/conf/popl/popl{year}.bht", verify: true}
+      - {kind: stream, years: [2018, null], stream: "journals/pacmpl", number: "POPL", verify: true}
+    expected_per_year: [20, 150]
+
+  - id: OOPSLA
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, 2016], key: "db/conf/oopsla/oopsla{year}.bht", verify: true}
+      - {kind: stream, years: [2017, null], stream: "journals/pacmpl", number_prefix: "OOPSLA", verify: true}
+    notes: 2023 起分 OOPSLA1/OOPSLA2 两期，用 number_prefix 匹配
+    expected_per_year: [20, 300]
+
+  - id: FM
+    type: conference
+    sources:
+      - {kind: toc, years: [2010, null], key: "db/conf/fm/fm{year}.bht", verify: true}
+    notes: 并非每年举办；某年为 0 篇可能是正常的
+    expected_per_year: [0, 80]
+
+  - id: TSE
+    type: journal
+    sources:
+      - {kind: stream, years: [2010, null], stream: "journals/tse"}
+    expected_per_year: [80, 500]
+
+  - id: TOSEM
+    type: journal
+    sources:
+      - {kind: stream, years: [2010, null], stream: "journals/tosem"}
+    expected_per_year: [20, 400]
+
+  - id: TOPLAS
+    type: journal
+    sources:
+      - {kind: stream, years: [2010, null], stream: "journals/toplas"}
+    expected_per_year: [5, 80]
+
+# 摘要补全来源，按顺序尝试
+abstract_sources: [openalex, semantic_scholar]
+contact_email: ""   # 填上你的邮箱，OpenAlex 的 polite pool 会更快更稳

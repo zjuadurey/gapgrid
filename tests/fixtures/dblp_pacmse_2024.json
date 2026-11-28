@@ -1,0 +1,16 @@
+{"result": {"hits": {"@total": "4", "@sent": "4", "hit": [
+  {"info": {"authors": {"author": [{"@pid": "1", "text": "Alice Zhang"}, {"@pid": "2", "text": "Wei Li 0001"}]},
+            "title": "Quantum Program Repair via Large Language Models.", "venue": "Proc. ACM Softw. Eng.",
+            "volume": "1", "number": "FSE", "pages": "12:1-12:22", "year": "2024", "type": "Journal Articles",
+            "key": "journals/pacmse/ZhangL24", "doi": "10.1145/3643000", "ee": "https://doi.org/10.1145/3643000"}},
+  {"info": {"authors": {"author": {"@pid": "3", "text": "Bob Chen"}},
+            "title": "Mutation Testing for Classical Microservices.", "venue": "Proc. ACM Softw. Eng.",
+            "volume": "1", "number": "FSE", "pages": "40:1-40:23", "year": "2024", "type": "Journal Articles",
+            "key": "journals/pacmse/Chen24", "ee": "https://doi.org/10.1145/3643001"}},
+  {"info": {"authors": {"author": [{"@pid": "4", "text": "Carol Wu"}]},
+            "title": "An ISSTA paper in the same stream.", "venue": "Proc. ACM Softw. Eng.",
+            "volume": "1", "number": "ISSTA", "pages": "5:1-5:20", "year": "2024", "type": "Journal Articles",
+            "key": "journals/pacmse/Wu24", "doi": "10.1145/3650000"}},
+  {"info": {"title": "Front Matter.", "venue": "Proc. ACM Softw. Eng.", "volume": "1", "number": "FSE",
+            "year": "2024", "type": "Journal Articles", "key": "journals/pacmse/X24"}}
+]}}}
