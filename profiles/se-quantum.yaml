@@ -37,6 +37,20 @@ dimensions:
       hybrid: 量子-经典混合程序
       ml_model: 机器学习模型或 AI 系统本身（作为被测/被分析对象）
       other: 其他（如硬件、规约、流程、开发者行为等）
+    # 模型对比试点（2026-11-28）中三个模型在 18/80 篇上不一致，集中在下面两类，所以写成明确规则
+    guidance: |
+      - Choose by what the paper's method takes as input or studies, not by the venue or the technique used.
+      - `classical`: source code, binaries, compilers, smart contracts, concurrent or distributed programs,
+        program logics and verifiers for such programs. Program verification of ordinary software is `classical`.
+      - `other`: objects that are not programs — formal specifications and models on their own (TLA+, Alloy,
+        automata, temporal-logic specs, GR(1) specs), hardware designs, networks and configurations,
+        cyber-physical or IoT systems, mathematical problems, developers, communities and processes.
+      - `ml_model`: the ML model itself is the thing tested, analysed, repaired or built (NN verification,
+        backdoor removal, fine-tuning). Using an LLM as a tool does not make a paper `ml_model`.
+      - Papers that evaluate LLMs on a software-engineering task (code generation, vulnerability detection,
+        summarization): `classical` + `ml_model`, because both the code and the model are studied.
+      - `quantum` for quantum programs, circuits and software stacks; add `hybrid` only when the paper
+        explicitly treats the quantum-classical interaction.
 
 # CCF 只认 full/regular paper；用页数粗过滤短文。PACM 期刊卷的页数也可用。
 default_min_pages: 8

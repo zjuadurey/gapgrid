@@ -187,3 +187,14 @@ def test_springer_source(con, monkeypatch):
 
     monkeypatch.delenv("SPRINGER_API_KEY")
     assert abstracts.springer(FakeClient(route), ["10.1007/x"]) == {}
+
+
+def test_card_rules_v2(prof):
+    base = {"paper_type": "technique", "problem": "p", "problem_tags": ["program repair"], "setting": "s",
+            "technique": "t", "technique_tags": ["smt solving"], "contributions": ["c"], "research_object": ["quantum"]}
+    assert cards.validate(base, "full", prof)["problem_tags"] == ["program repair"]
+    with pytest.raises(cards.CardError, match="both"):
+        cards.validate({**base, "technique_tags": ["Program Repair", "smt solving"]}, "full", prof)
+    prompt = cards.render_prompt("full", prof)
+    assert "Rules:" in prompt and "Using an LLM as a tool" in prompt
+    assert "never encode a dimension value" in cards.render_prompt("light", prof)

@@ -15,7 +15,9 @@ from typing import Any
 from ..config import Profile
 from ..db import upsert_card
 
-CARD_SCHEMA_VERSION = 1
+# 2: prompt v2 — research_object guidance from the profile, tag rules (no dimension values in tags,
+#    no tag on both axes, enforced in validate)
+CARD_SCHEMA_VERSION = 2
 
 PAPER_TYPES = ["technique", "empirical", "tool", "benchmark", "survey", "vision", "theory"]
 
@@ -76,6 +78,9 @@ def validate(card: dict[str, Any], tier: str, profile: Profile) -> dict[str, Any
             if name.endswith("_tags"):
                 items = [x.lower() for x in items][:4]
             out[name] = items
+    both = set(out.get("problem_tags", [])) & set(out.get("technique_tags", []))
+    if both:
+        raise CardError(f"tag(s) {sorted(both)} appear in both problem_tags and technique_tags")
     # profile dimensions: each is a non-empty list of allowed values
     for dim, d in profile.dimensions.items():
         allowed = list(d["values"])
@@ -96,7 +101,9 @@ def render_prompt(tier: str, profile: Profile) -> str:
     dims = []
     for name, d in profile.dimensions.items():
         vals = "\n".join(f"    - `{k}`: {v}" for k, v in d["values"].items())
-        dims.append(f"- `{name}` (list, at least one): {d.get('description', '')}\n{vals}")
+        guide = "".join(f"\n    {line}" for line in (d.get("guidance") or "").strip().splitlines())
+        dims.append(f"- `{name}` (list, at least one): {d.get('description', '')}\n{vals}" +
+                    (f"\n  Rules:{guide}" if guide else ""))
     return base.replace("{{DIMENSIONS}}", "\n".join(dims) or "(none)").replace(
         "{{PAPER_TYPES}}", ", ".join(f"`{t}`" for t in PAPER_TYPES)
     )
