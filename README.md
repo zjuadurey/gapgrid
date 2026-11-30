@@ -9,6 +9,21 @@
 
 设计见 [`docs/DESIGN.md`](docs/DESIGN.md)。
 
+## 在另一台电脑继续
+
+在新克隆的仓库根目录运行以下命令。数据包包含 SQLite 数据库、抽取批次和卡片。
+
+```bash
+conda env create -f environment.yml
+conda activate gapgrid
+python -m pip install -e ".[dev]"
+tar -xzf gapgrid-data.tar.gz
+gapgrid stats
+gapgrid check
+```
+
+解压前请备份已有的 `data/`，同名文件会被覆盖。继续抽取可以使用已有批次。重新采集时，按下面的步骤下载 DBLP 原始数据。
+
 ## 快速开始
 
 ```bash
