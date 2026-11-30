@@ -42,9 +42,12 @@ dimensions:
       - Choose by what the paper's method takes as input or studies, not by the venue or the technique used.
       - `classical`: source code, binaries, compilers, smart contracts, concurrent or distributed programs,
         program logics and verifiers for such programs. Program verification of ordinary software is `classical`.
+        Programming-language theory (type systems, semantics, calculi, program logics, gradual typing,
+        effect systems) studies programs and languages, so it is `classical` too, even when highly theoretical.
       - `other`: objects that are not programs — formal specifications and models on their own (TLA+, Alloy,
         automata, temporal-logic specs, GR(1) specs), hardware designs, networks and configurations,
-        cyber-physical or IoT systems, mathematical problems, developers, communities and processes.
+        cyber-physical or IoT systems, developers, communities and processes, and pure mathematics or logic
+        with no programs or languages in it (e.g. category theory for its own sake, SAT encodings of coding theory).
       - `ml_model`: the ML model itself is the thing tested, analysed, repaired or built (NN verification,
         backdoor removal, fine-tuning). Using an LLM as a tool does not make a paper `ml_model`.
       - Papers that evaluate LLMs on a software-engineering task (code generation, vulnerability detection,
